@@ -2,7 +2,7 @@
   "name": "hugo-helper",
   "displayName": "linchao's hugo tool",
   "publisher": "linchao",
-  "version": "0.0.11",
+  "version": "0.0.20",
   "engines": {
     "vscode": "^1.140.0"
   },
@@ -63,6 +63,12 @@
       {
         "command": "hugoHelper.clearOutput",
         "title": "清除 STTA 執行結果"
+      },
+
+      {
+        "command": "hugoHelper.runAllBlocks",
+        "title": "hugoHelper: 執行所有 STATA 區塊",
+        "icon": "$(run-all)"
       }
 
     ],
@@ -112,7 +118,14 @@
           "when": "resourceExtname == .Rmarkdown || resourceExtname == .rmarkdown || resourceExtname == .rmd || resourceExtname == .Rmd",
           "command": "hugoHelper.rmd2md"
         }
-      ]
+      ],
+     "editor/title": [
+        {
+          "command": "hugoHelper.runAllBlocks",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ]      
     },
     "configuration": {
       "title": "套件設定",

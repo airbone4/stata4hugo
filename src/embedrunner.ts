@@ -49,6 +49,14 @@ export class stataCodeLensProvider implements vscode.CodeLensProvider {
         })
       );
 
+      codeLenses.push(
+        new vscode.CodeLens(range, {
+          title: '📋 複製程式碼',
+          tooltip: '將此區塊的 Stata 程式碼複製到剪貼簿',
+          command: 'hugoHelper.copyCodeBlock',
+          arguments: [codeContent]
+        })
+      );      
       // 2. 清除單一結果按鈕
       const existingRange = findExistingOutputRange(document, endPos.line);
       if (existingRange) {
@@ -72,6 +80,14 @@ export class stataCodeLensProvider implements vscode.CodeLensProvider {
           })
         );
       }
+      codeLenses.push(
+        new vscode.CodeLens(range, {
+          title: '⏩ 全部執行',
+          tooltip: '依序執行整份文件中所有的 STATA 區塊',
+          command: 'hugoHelper.runAllBlocks',
+          arguments: [document]
+        })
+      );      
 
   
     }
@@ -380,4 +396,75 @@ export async function mockRunstata(docpath: string, rawinfo: string, code: strin
 
 
   return result
+}
+
+/**
+ * 依序執行整份文件中所有的 STATA 區塊（支援動態行號更新與進度條顯示）
+ */
+export async function runAllCodeBlocks(document: vscode.TextDocument) {
+  //const regex = /```(\{stata\([^\r\n]*\))\(\r?\n([\s\S]*?)\r\)?\n?```/gm;
+  const regex = /```(\{stata[^\r\n]*)\r?\n([\s\S]*?)\r?\n?```/gm
+  
+  // 先計算總共有幾個區塊（用來顯示進度條百分比）
+  const initialMatches = [...document.getText().matchAll(regex)];
+  const totalBlocks = initialMatches.length;
+
+  if (totalBlocks === 0) {
+    vscode.window.showInformationMessage('文件中找不到任何 STATA 程式碼區塊。');
+    return;
+  }
+
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: '正在依序執行所有 STATA 區塊',
+      cancellable: true // 允許使用者中途點擊取消
+    },
+    async (progress, token) => {
+      for (let i = 0; i < totalBlocks; i++) {
+        // 若使用者點擊取消，立即中斷後續執行
+        if (token.isCancellationRequested) {
+          vscode.window.setStatusBarMessage('已取消執行剩餘的 STATA 區塊。', 3000);
+          break;
+        }
+
+        progress.report({
+          message: `正在執行第 ${i + 1} / ${totalBlocks} 個區塊...`,
+          increment: (100 / totalBlocks)
+        });
+
+        // 關鍵步驟：每次執行前都重新讀取最新文件內容，確保插入結果後行號依然精準
+        const currentText = document.getText();
+        const currentMatches = [...currentText.matchAll(regex)];
+
+        if (i >= currentMatches.length) {
+          break;
+        }
+
+      // const rawinfo = match[1]
+      // const codeContent = match[2];
+      // const startPos = document.positionAt(match.index);
+      // const endPos = document.positionAt(match.index + match[0].length);
+      // const range = new vscode.Range(startPos.line, 0, startPos.line, 0);
+        
+        const match = currentMatches[i];
+        const fullBlockText = match[0];
+        const rawinfo = match[1];
+        const codeContent = match[2];
+        const matchIndex = match.index!;
+        
+        // const startLine = document.positionAt(matchIndex).line;
+        // const endLine = document.positionAt(matchIndex + match.length).line;
+        const startLine = document.positionAt(matchIndex).line;
+        // 關鍵修正：必須加上 fullBlockText.length（即 match[0].length），才能精準定位到結尾 ``` 那一行
+        const endLine = document.positionAt(matchIndex + fullBlockText.length).line;
+
+
+        // 呼叫單一區塊執行函式（會自動處理 collectcode=T 收集前置程式碼與插入結果）
+        await executeAndInsertResult(document, rawinfo, codeContent, startLine, endLine);
+      }
+    }
+  );
+
+  vscode.window.setStatusBarMessage(`已完成所有 ${totalBlocks} 個 STATA 區塊的執行。`, 3000);
 }

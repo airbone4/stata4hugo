@@ -336,6 +336,16 @@ context.subscriptions.push(foldingProvider);
             await runner.executeAndInsertResult(document, rawinfo,codeContent, startLine,endLine);
         }
     );
+    // 👇 新增：註冊「複製程式碼」指令
+    const copyCommand = vscode.commands.registerCommand(
+        'hugoHelper.copyCodeBlock',
+        async (codeContent: string) => {
+            await vscode.env.clipboard.writeText(codeContent);
+            vscode.window.setStatusBarMessage('已將 STATA 程式碼複製到剪貼簿！', 2500);
+        }
+    );
+
+       
 
     // 3. 註冊「清除結果」指令
     const clearCommand = vscode.commands.registerCommand(
@@ -356,7 +366,21 @@ context.subscriptions.push(foldingProvider);
             await runner.clearAllOutputsInDocument(editor.document);
         }
     );
-    context.subscriptions.push(runCommand, clearCommand);  
+    // 註冊「全部執行」指令
+    const runAllCommand = vscode.commands.registerCommand(
+        'hugoHelper.runAllBlocks',
+        async (document?: vscode.TextDocument) => {
+            const targetDoc = document || vscode.window.activeTextEditor?.document;
+            if (!targetDoc || !['markdown', 'rmarkdown'].includes(targetDoc.languageId)) {
+                vscode.window.showWarningMessage('請先開啟一個 Markdown 檔案。');
+                return;
+            }
+            await runner.runAllCodeBlocks(targetDoc);
+        }
+    );
+
+    
+    context.subscriptions.push(runCommand, clearCommand,runAllCommand,copyCommand);  
 
 
 }
