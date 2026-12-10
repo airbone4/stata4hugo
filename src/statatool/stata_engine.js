@@ -10,13 +10,17 @@ function tempfile(pattern, fileext) {
     `${pattern}_${Math.random().toString(36).substring(2)}${fileext}`
   );
 }
+// 切除 pre 標記之前的內容（Stata 開機訊息、adopath、set linesize 等）
+// 找不到標記時保留整段 log，不再默默當做已切除
 function cutPre(atxt) {
   let lines = atxt.split('\n')
   const regex = /<<- pre ->>/;
 
   const aend = lines.findIndex(line => regex.test(line));
-  lines = lines.slice(aend + 1)
-  return lines.join('\n')
+  if (aend === -1) {
+    return lines;
+  }
+  return lines.slice(aend + 1)
 }
 
 /**
@@ -82,15 +86,22 @@ export async function stata_engine(options) {
     if (options.engine === 'stata' && fs.existsSync(logFile)) {
       let logContent = fs.readFileSync(logFile, 'utf8');
       logContent = logContent.replace(/\r\n|\r|\n/g, '\n')
-      logContent = cutPre(logContent)
+      logContent = cutPre(logContent).join('\n')
       
       let regex = /<<- post ->>/;
       let lines = logContent.split('\n')
 
       const aend = lines.findIndex(line => regex.test(line));
-      let postrst = lines.slice(aend).join('\n')
-      postrst = postrst.replace(/[\r]?\n>\s?/g, ''); 
-      logContent = lines.slice(0, aend).join('\n')
+      let postrst = '';
+      if (aend === -1) {
+        // 找不到 post 標記：可能 Stata 中途報錯中止 do 檔，postdo() 沒執行
+        // 保留全部行當做使用者輸出，不再用 slice(-1) 丟掉最後一行
+        logContent = lines.join('\n');
+      } else {
+        postrst = lines.slice(aend).join('\n');
+        postrst = postrst.replace(/[\r]?\n>\s?/g, '');
+        logContent = lines.slice(0, aend).join('\n');
+      }
       output = logContent + output;
       //dddd1 影像抽取
       regex = /file\s+(.*?)\s+saved\s+as\s+SVG\s+format/gi;

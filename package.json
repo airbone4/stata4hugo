@@ -171,8 +171,6 @@
     "xxpretest": "npm run compile && npm run lint",
     "lint": "eslint src",
     "test": "vscode-test ",
-    "test1": "npx tsx test/test_rmd2md.ts",
-    "test2": "npx tsx test/newemptynb.ts",
     "test:utils": "npx tsx --test test/utils.test.ts"
   },
   "devDependencies": {

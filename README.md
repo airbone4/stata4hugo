@@ -121,7 +121,7 @@ tools/                Stata ado/do 工具（adopath 注入，hugocmd.ado 等）
 ### 程式品質 / 維運
 - **`strict: false` + 大量 `any`**：`cells: any[]`、`metadata: any` 喪失型別保護。
 - **錯誤被吞掉**：`doStata()` 的 `catch` 只 `console.error` 不回傳錯誤，轉換失敗會靜默。
-- **測試覆蓋不足**：僅 `test/utils.test.ts`、`test_rmd2md.ts`、`newemptynb.ts` 幾個手動腳本，
+- **測試覆蓋不足**：僅 `test/utils.test.ts` 一個手動測試檔，
   `npm test`（vscode-test）目前幾乎沒實質斷言。
 - **副作用直接寫盤**：多處 `fs.writeFileSync/unlinkSync` 直接操作磁碟，缺少復原機制。
 - **同步刪除不可撤銷**：刪除 `_` 開頭圖檔用 `fs.unlinkSync`，誤刪無法還原。
@@ -162,7 +162,6 @@ npm run compile      # tsc -p ./ → out/
 npm run watch        # 監聽編譯
 npm run lint         # eslint src
 npm run test         # @vscode/test-cli（需 VS Code 環境）
-npm run test1        # npx tsx test/test_rmd2md.ts（手動轉換腳本）
 npm run test:utils   # node --test test/utils.test.ts（純函式單元測試）
 ```
 按 `F5`（Run Extension）會開啟另一個 VS Code 視窗測試本擴充。

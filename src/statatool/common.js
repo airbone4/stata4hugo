@@ -140,19 +140,38 @@ export function processImagesToMarkdown(imgList, options, prefix = '_') {
   //   }
   // }
 export function parseChunkHeader(paramStr) {
-  //去掉
-  //const cleanStr = paramStr.replace(/^\{|\}$/g, '').trim();
-  const cleanStr = paramStr.replace(/\{|\}/g, '').trim();
-  //不分割空白
-  const tokens = cleanStr.split(/[,\?]+/).filter(Boolean);
-  
-  const engineName = tokens[0] || '';
+  //只去掉包住整個標頭的大括號，保留選項值裡的大括號
+  let cleanStr = paramStr.trim();
+  cleanStr = cleanStr.replace(/^\{/, '').replace(/\}$/, '').trim();
+  //以空白、逗號、問號切開；引號內與大括號內的這些字元不切
+  const parts = [];
+  let cur = '';
+  let quote = '';
+  let depth = 0;
+  for (const ch of cleanStr) {
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+    if (ch === '{') depth++;
+    if (ch === '}') { if (depth > 0) depth--; else continue; }
+    if (depth === 0 && /[,\?\s]/.test(ch)) {
+      if (cur) { parts.push(cur); cur = ''; }
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur) parts.push(cur);
+  const engineName = parts.shift() || '';
+  const tokens = parts;
   const options = { engineName };
 
-  for (let i = 1; i < tokens.length; i++) {
+  for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     const eqIndex = token.indexOf('=');
-    
+
     if (eqIndex !== -1) {
       const key = token.slice(0, eqIndex).trim();
       const val = token.slice(eqIndex + 1).trim();
@@ -161,7 +180,7 @@ export function parseChunkHeader(paramStr) {
       }
     } else {
       // 處理沒有等號的選項，如 label 或布林簡寫
-      if (!options.label && i === 1) {
+      if (!('label' in options)) {
         options.label = token;
       } else {
         options[token] = true;

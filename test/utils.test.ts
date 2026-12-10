@@ -53,19 +53,19 @@ describe('processImagesToMarkdown()', () => {
     fs.writeFileSync(mockSvg1, '<svg>chart1</svg>');
     fs.writeFileSync(mockSvg2, '<svg>chart2</svg>');
 
-    const result = processImagesToMarkdown([mockSvg1, mockSvg2], {imgDir, workDir}, '_');
+    const result = processImagesToMarkdown([mockSvg1, mockSvg2], { imgdir: imgDir, workdir: workDir }, '_');
 
     assert.equal(fs.existsSync(imgDir), true);
 
-    assert.equal(result, '![](post.files/_post.svg)![](post.files/_post_1.svg)');
+    assert.equal(result, '\n![](post.files/_post.svg)\n{class="lineimg w-100 h-50"}\n\n![](post.files/_post_1.svg)\n{class="lineimg w-100 h-50"}\n');
     assert.equal(fs.readFileSync(path.join(imgDir, '_post.svg'), 'utf8'), '<svg>chart1</svg>');
 
 
   });
 
   it('當圖片列表為空或包含無效值時應安全回傳空字串', () => {
-    assert.equal(processImagesToMarkdown([], {imgDir, workDir}), '');
-    assert.equal(processImagesToMarkdown([null, undefined, ''], {imgDir, workDir}), '');
+    assert.equal(processImagesToMarkdown([], { imgdir: imgDir, workdir: workDir }), '');
+    assert.equal(processImagesToMarkdown([null, undefined, ''], { imgdir: imgDir, workdir: workDir }), '');
     assert.equal(fs.existsSync(imgDir), false);
   });
 });

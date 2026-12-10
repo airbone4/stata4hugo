@@ -19,18 +19,12 @@ export function stataoutput(output, options) {
             return line.replace(/^\.?\s*end of do-file/, '');
         });
 
-        // Process command echo in Stata log if cleanlog is not explicitly false
-        if (!options.cleanlog === false) {
-            // Remove command lines starting with dot
-            lines = lines.filter(line => {
-                const isCommand = /^\s*\.\s/.test(line);
-                const isLoopCommand = /^\s+\d+\.\s+[^|]/.test(line);
-                const isContinuation = /^>\s/.test(line);
-                
-                // Keep lines that aren't commands
-                return !(isCommand || isLoopCommand || 
-                    (isContinuation && lines[lines.indexOf(line) - 1]?.match(/^\s*\.\s/)));
-            });
+        // cleanlog 不顯式關閉時，清除 Stata 回顯的續行標記「>」與程式行號前綴「  1.」
+        // （只去標記、不刪行，回顯內容與縮排保留）
+        if (options.cleanlog !== false) {
+            lines = lines.map(line =>
+                line.replace(/^\s+\d+\./, '').replace(/^>/, '')
+            );
         }
 
         // Ensure trailing blank line

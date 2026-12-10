@@ -191,6 +191,8 @@ export async function executeAndInsertResult(
      let cleanoutput= output.split('\n')
      const beginidx=cleanoutput.findIndex(line => /<---continueCutBegin--->/.test(line));
      const lastidx = cleanoutput.findIndex(line => /<---continueCutEnd--->/.test(line));
+    // 兩個標記都找到、且順序正確才切；否則原樣保留輸出
+    if (beginidx !== -1 && lastidx >= beginidx)
      cleanoutput.splice(beginidx,lastidx-beginidx+1)
     output = cleanoutput.join('\n')
     //output 如果是空字串,表示選項有result="hide"
@@ -408,6 +410,7 @@ export async function runAllCodeBlocks(document: vscode.TextDocument) {
   // 先計算總共有幾個區塊（用來顯示進度條百分比）
   const initialMatches = [...document.getText().matchAll(regex)];
   const totalBlocks = initialMatches.length;
+  let failedBlocks = 0;
 
   if (totalBlocks === 0) {
     vscode.window.showInformationMessage('文件中找不到任何 STATA 程式碼區塊。');
@@ -461,10 +464,21 @@ export async function runAllCodeBlocks(document: vscode.TextDocument) {
 
 
         // 呼叫單一區塊執行函式（會自動處理 collectcode=T 收集前置程式碼與插入結果）
-        await executeAndInsertResult(document, rawinfo, codeContent, startLine, endLine);
+        try {
+          await executeAndInsertResult(document, rawinfo, codeContent, startLine, endLine);
+        } catch (err) {
+          failedBlocks++;
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`第 ${i + 1} 個 STATA 區塊執行失敗:`, err);
+          vscode.window.showErrorMessage(`第 ${i + 1} / ${totalBlocks} 個 STATA 區塊執行失敗：${msg}`);
+        }
       }
     }
   );
 
-  vscode.window.setStatusBarMessage(`已完成所有 ${totalBlocks} 個 STATA 區塊的執行。`, 3000);
+  if (failedBlocks === 0) {
+    vscode.window.setStatusBarMessage(`已完成所有 ${totalBlocks} 個 STATA 區塊的執行。`, 3000);
+  } else {
+    vscode.window.setStatusBarMessage(`執行 ${totalBlocks} 個 STATA 區塊，其中 ${failedBlocks} 個失敗。`, 5000);
+  }
 }

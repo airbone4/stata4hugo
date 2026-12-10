@@ -157,7 +157,7 @@ knit_hooks['output:stata'] = (result, options) => {
   //dddd1 knitr 輸出圖形
 
   if (result?.imglist?.length > 0 && !fs.existsSync(options.imgdir))
-    fs.mkdirSync(options.imgdir)
+    fs.mkdirSync(options.imgdir, { recursive: true })
 
   rst = rst + processImagesToMarkdown(result?.imglist, options)
   //dddd2 好像可以不用調用processImagesToMarkdown

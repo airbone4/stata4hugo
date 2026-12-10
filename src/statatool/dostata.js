@@ -27,12 +27,25 @@ function getStataPath() {
 }
 
 
-function predo(afolder = '') {
-  const toolpath = afolder === ''
-    ? path.resolve(import.meta.dirname, '../../../tools')
-    : afolder;
+// 往上找含 hugocmd.ado 的 tools 目錄（src/ 與 out/ 兩種入口的深度不同）
+function findToolsFolder() {
+  let dir = import.meta.dirname;
+  for (let i = 0; i < 5; i++) {
+    const cand = path.join(dir, 'tools');
+    if (fs.existsSync(path.join(cand, 'hugocmd.ado'))) return cand;
+    dir = path.dirname(dir);
+  }
+  return '';
+}
 
-  const rst = `adopath + "${toolpath}"
+function predo(afolder = '') {
+  const toolpath = afolder === '' ? findToolsFolder() : afolder;
+  if (toolpath === '') {
+    console.warn('找不到 tools 目錄（hugocmd.ado），adopath 未設定');
+  }
+
+  const adopathline = toolpath === '' ? '' : `adopath + "${toolpath}"`;
+  const rst = `${adopathline}
   set linesize 255
   //<<- pre ->>
   `
@@ -114,7 +127,13 @@ async function doStata(stataCode, chunkParam) {
       imglist: rst.imglist || []
     }
   } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
     console.error('Error running example:', error);
+    // 回傳與正常路徑同形狀的物件，並在輸出內容裡留下錯誤訊息，避免下游靜默產生空白輸出區
+    return {
+      txt: `stata 執行失敗：${msg}`,
+      imglist: []
+    }
   }
 }
 
