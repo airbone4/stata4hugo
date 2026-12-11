@@ -1,0 +1,44 @@
+{{< expand title="執行結果" incode=false class="" >}}
+```stata
+. program define chidemo
+   version 8.0  
+   args df alpha
+ 
+.   if "`df'" == "" {
+    local df = 1
+  }
+  
+.   if "`alpha'" == "" {
+    local alpha = .05
+    }
+  
+.   local xsqr =  invchi2tail(`df',`alpha')
+  
+.   local xtitle = "Critical value of chi-square = " + string(round(`xsqr',.01)) + "   (alpha=`alpha')"
+
+.   preserve
+  drop _all // changed clear to drop _all
+  quietly {
+    
+.     range x 0 100 500
+    local nu2 = `df'/2
+     
+.     generate chi = (x^(`nu2'-1)*exp(-1*x/2))/((2^(`nu2'))*exp(lngamma(`nu2')))
+    
+.   }
+   graph twoway scatter chi x, s(i) c(l)  ///
+          xline(0, lcolor(gs1)) xscale(noline) xline(`xsqr')  ///
+          yline(0, lcolor(gs1)) ylabel(none) yscale(noline)   ///
+          t1("Chi-square Distribution (df=`df')") xtitle(`xtitle') ytitle("")    ///
+          plotregion(margin(zero))
+
+. end
+
+. chidemo
+
+```
+{{< /expand >}}
+
+
+![](1%20%E7%B5%B1%E8%A8%88%E5%9C%96%E8%A1%A8.files/_1%20%E7%B5%B1%E8%A8%88%E5%9C%96%E8%A1%A8_42.svg)
+{class="lineimg w-100 h-50"}

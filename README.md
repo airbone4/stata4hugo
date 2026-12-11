@@ -116,7 +116,11 @@ tools/                Stata ado/do 工具（adopath 注入，hugocmd.ado 等）
 - **副檔名/路徑規則不一致**：多處用 `.replace(/(\.r?md$|\.r?markdown$)/i,'')` 手動去副檔名，
   大小寫或 `.Rmarkdown` 混合時可能產出錯誤檔名。
 - **nb2md 圖檔與輸出順序**：圖片與文字輸出分開 push，還原後順序可能與原 cell 不一致。
-- **未實作的引擎**：`knit_engines['python']` 只是模擬輸出（回傳字串），不會真的跑 Python。
+- **Python 引擎已實作（含 matplotlib 自動抽圖）**：`{python}` chunk 真實執行
+  （`find_python.js` → `python_engine.js` → `dopython.js`，仿 Stata 三層結構），
+  stdout/stderr 包進 `{{< expand >}}` 區塊；chunk 若有 `import matplotlib.pyplot`
+  並畫圖，引擎注入的守衛式 post 碼會把開著的 figure 存進 `.files` 目錄並接圖
+  （建議在 setup chunk 设 `matplotlib.use("Agg")`；沒用到 matplotlib 時零影響）。
 
 ### 程式品質 / 維運
 - **`strict: false` + 大量 `any`**：`cells: any[]`、`metadata: any` 喪失型別保護。

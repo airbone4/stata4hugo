@@ -1,0 +1,21 @@
+{{< expand title="執行結果" incode=false class="" >}}
+```stata
+.         twoway ///
+ function y=normalden(x), range(-4 -1.96) bcolor(gs12) recast(area) || ///
+ function y=normalden(x), range(1.96 4) bcolor(gs12) recast(area) || ///
+ function y=normalden(x), range(-4 4) clstyle(foreground) ,legend(off) yscale(off) ylabel(,nogrid)
+
+. local fn output/statdemo1.png
+
+. graph export `fn', width(500)  replace
+file output/statdemo1.png saved as PNG format
+
+. hugocmd figure, hbody(`" src=`fn'  "')
+{{< figure  src=output/statdemo1.png   >}}
+
+```
+{{< /expand >}}
+
+
+![](1%20%E7%B5%B1%E8%A8%88%E5%9C%96%E8%A1%A8.files/_1%20%E7%B5%B1%E8%A8%88%E5%9C%96%E8%A1%A8_44.svg)
+{class="lineimg w-100 h-50"}

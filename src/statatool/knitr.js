@@ -1,18 +1,17 @@
-import { doStata, find_stata, getUniqueFilenameSync, parseIO, out_prefix_img } from "./index.js";
+import { doStata } from "./dostata.js";
+import { doPython, initPython } from "./dopython.js";
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseChunkHeader,processImagesToMarkdown } from "./common.js"
+import { parseChunkHeader, processImagesToMarkdown, parseIO } from "./common.js"
+import { opts_chunk, lang_chunk } from "./config.js"
+
+// Python 直譯器探測： knitr.js 是 knit() 的主要入口，載入後立即初始化
+initPython();
 
 
 // 將 Map 全部改為一般物件
 const knit_engines = {};
 const knit_hooks = {};
-const opts_chunk = {
-  echo: true,
-  eval: true,
-  results: 'show'
-};
-const lang_chunk = {}
 
 
 
@@ -100,9 +99,10 @@ knit_engines['js'] = async (code, chunkParam = {}) => {
   }
 };
 
-// 模擬 Python 引擎
-knit_engines['python'] = async (code) => {
-  return `[Python 模擬輸出] 執行了：\n${code}`;
+// Python 引擎：真實執行（呼叫 doPython，仿 stata 引擎）
+knit_engines['python'] = async (code, chunkParam = {}) => {
+  const rst = await doPython(code, chunkParam);
+  return rst;
 };
 
 // ==========================================
@@ -176,7 +176,15 @@ knit_hooks['output:stata'] = (result, options) => {
 
 knit_hooks['output:python'] = (result, options) => {
   const outtxt = isObjectAndNotMap(result) ? result.txt : result;
-  return `{{< expand title="執行結果" incode=false class="" >}}\n\`\`\`${options['engineName']}\n${outtxt}\n\`\`\`\n{{< /expand >}}\n\n`;
+  let rst = `{{< expand title="執行結果" incode=false class="" >}}\n\`\`\`${options['engineName']}\n${outtxt}\n\`\`\`\n{{< /expand >}}\n\n`;
+
+  // 與 output:stata 一致：有圖時複製到 imgdir 並接上 Markdown 圖片語法
+  if (result?.imglist?.length > 0 && !fs.existsSync(options.imgdir))
+    fs.mkdirSync(options.imgdir, { recursive: true })
+
+  rst = rst + processImagesToMarkdown(result?.imglist, options)
+
+  return rst;
 };
 
 
@@ -245,5 +253,6 @@ export {
   opts_chunk,
   knit_hooks,
   lang_chunk,
-  knit
+  knit,
+  initPython
 };

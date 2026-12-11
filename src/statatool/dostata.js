@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 // 在 ESM 中引入同目錄的自訂模組，必須加上擴充副檔名（例如 .js 或 .mjs）
-import * as knitr from './knitr.js';
+import { opts_chunk, lang_chunk } from './config.js';
 import { find_stata } from './find_stata.js';
 import { stata_engine } from './stata_engine.js';
 import { stataoutput } from './stataoutputhook.js';
@@ -13,17 +13,17 @@ const stata_chunk_default={
   savedo:false,
   savelog:false
 }
-knitr.lang_chunk["stata"]=stata_chunk_default
+lang_chunk["stata"] = stata_chunk_default
 
 const stataexe = await find_stata();
 if (stataexe !== "") {
-  knitr.opts_chunk['engine_path'] = { stata: stataexe };
-  knitr.opts_chunk['engine'] = "stata";
+  opts_chunk['engine_path'] = { stata: stataexe };
+  opts_chunk['engine'] = "stata";
 }
 
 
 function getStataPath() {
-  return knitr.opts_chunk?.engine_path?.['stata'] || "";
+  return opts_chunk?.engine_path?.['stata'] || "";
 }
 
 
@@ -99,8 +99,8 @@ async function doStata(stataCode, chunkParam) {
       chunkOpt = { ...chunkParam };
     }
 
-    chunkOpt = { stata_chunk_default,...knitr.opts_chunk  }
-    chunkOpt = { ...knitr.opts_chunk, ...defaultOption }
+    chunkOpt = { stata_chunk_default,...opts_chunk  }
+    chunkOpt = { ...opts_chunk, ...defaultOption }
     chunkOpt = { ...chunkOpt, ...chunkParam }
  
     const rawcode = typeof stataCode === "string" ? stataCode.split("\n") : stataCode;
